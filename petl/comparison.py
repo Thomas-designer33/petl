@@ -1,5 +1,7 @@
 import operator
+from decimal import Decimal
 from functools import partial
+from math import isnan
 
 from petl.compat import binary_type, numeric_types, text_type
 
@@ -37,18 +39,24 @@ class Comparable:
             return True
 
         # numbers < everything else (except None)
-        if isinstance(obj, numeric_types) \
-                and not isinstance(other, numeric_types):
-            return True
-        if not isinstance(obj, numeric_types) \
-                and isinstance(other, numeric_types):
-            return False
+        if isinstance(obj, numeric_types):
+            if not isinstance(other, numeric_types):
+                return True
+            # A float NaN must not separate equal keys in a sorted group.
+            # Keep Decimal NaNs subject to the active decimal context.
+            if isinstance(obj, float) and isnan(obj) and not _is_decimal_nan(other):
+                return False
+            if isinstance(other, float) and isnan(other) and not _is_decimal_nan(obj):
+                return True
+        else:
+            if isinstance(other, numeric_types):
+                return False
 
-        # binary < unicode
-        if isinstance(obj, text_type) and isinstance(other, binary_type):
-            return False
-        if isinstance(obj, binary_type) and isinstance(other, text_type):
-            return True
+            # binary < unicode
+            if isinstance(obj, text_type) and isinstance(other, binary_type):
+                return False
+            if isinstance(obj, binary_type) and isinstance(other, text_type):
+                return True
 
         try:
             # attempt native comparison
@@ -89,6 +97,10 @@ class Comparable:
 
     def __getitem__(self, item):
         return self.obj.__getitem__(item)
+
+
+def _is_decimal_nan(value):
+    return isinstance(value, Decimal) and value.is_nan()
 
 
 def _typestr(x):

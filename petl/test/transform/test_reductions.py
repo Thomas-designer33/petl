@@ -1,5 +1,6 @@
 import operator
 from collections import OrderedDict
+from math import isnan
 
 import pytest
 
@@ -92,6 +93,15 @@ def test_rowreduce_empty():
     actual = rowreduce(table, key='foo', reducer=reducer, 
                        header=('foo', 'bar'))
     ieq(expect, actual)
+
+
+@pytest.mark.parametrize("buffersize", [1, 10])
+def test_aggregate_float_nan_does_not_split_numeric_groups(buffersize):
+    table = [("id",), (0,), (1,), (float("nan"),), (0,)]
+    result = aggregate(table, "id", len, buffersize=buffersize).list()
+    assert result[:-1] == [("id", "value"), (0, 2), (1, 1)]
+    assert isnan(result[-1][0])
+    assert result[-1][1] == 1
 
 
 def test_aggregate_simple():

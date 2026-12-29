@@ -256,6 +256,20 @@ def test_join():
     _test_join(join)
 
 
+@pytest.mark.parametrize("buffersize", [1, 10])
+def test_join_float_nan_preserves_numeric_matches(buffersize):
+    left = [("id", "name"), (0, "a"), (1, "b"), (float("nan"), "x"), (0, "c")]
+    right = [("id", "value"), (0, 10), (1, 20), (float("nan"), 99)]
+    # All three numeric matches survive. The NaNs do not match each other.
+    result = join(left, right, key="id", buffersize=buffersize)
+    assert result.list() == [
+        ("id", "name", "value"),
+        (0, "a", 10),
+        (0, "c", 10),
+        (1, "b", 20),
+    ]
+
+
 def _test_leftjoin_1(leftjoin_impl):
 
     table1 = (('id', 'colour'),

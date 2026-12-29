@@ -1,5 +1,5 @@
 from datetime import datetime
-from decimal import Decimal
+from decimal import Decimal, InvalidOperation, localcontext
 from fractions import Fraction
 
 import pytest
@@ -15,6 +15,30 @@ def test_comparable_fraction():
     values = ['text', Fraction(3, 2), Decimal('0.75'), None, value, 1]
     assert sorted(values, key=Comparable) == [
         None, value, Decimal('0.75'), 1, Fraction(3, 2), 'text']
+
+
+def test_float_nan_sorts_after_other_numbers():
+    nan = Comparable(float("nan"))
+    # Large integers and fractions must not be coerced to floats.
+    values = [None, False, 10**400, Fraction(10**400, 3), Decimal("1.5"), float("inf")]
+    for value in values:
+        assert Comparable(value) < nan
+        assert not nan < Comparable(value)
+    assert nan < Comparable(b"a")
+    assert nan < Comparable("a")
+    assert not nan < Comparable(float("nan"))
+    assert nan != Comparable(float("nan"))
+
+
+def test_float_nan_preserves_decimal_nan_traps():
+    nan = Comparable(float("nan"))
+    decimal_nan = Comparable(Decimal("NaN"))
+    with localcontext() as context:
+        context.traps[InvalidOperation] = True
+        with pytest.raises(InvalidOperation):
+            _ = nan < decimal_nan
+        with pytest.raises(InvalidOperation):
+            _ = decimal_nan < nan
 
 
 def test_comparable():

@@ -112,6 +112,11 @@ def sort(table, key=None, reverse=False, buffersize=None, tempdir=None,
     The callable should give consistent results because merging sorted
     chunks can evaluate the key more than once per row.
 
+    In ascending order, ``float`` NaNs sort after ordered numbers (including
+    positive infinity) and before bytes and text. This keeps matching numeric
+    keys together without making NaNs equal to each other. Comparisons with
+    ``Decimal`` NaNs still follow the active decimal context.
+
     The `buffersize` argument should be an `int` or `None`.
 
     If the number of rows in the table is less than `buffersize`, the table
